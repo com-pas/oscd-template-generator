@@ -9,7 +9,15 @@ import { insertSelectedLNodeType, LNodeDescription } from '@openscd/scl-lib';
 import { TreeSelection } from '@openenergytools/tree-grid';
 import { createBaseSCLDoc, serializeAndFormat } from '../foundation.js';
 
-const aceTheme = `solarized_${localStorage.getItem('theme') || 'light'}`;
+// Ace ships solarized_light and solarized_dark. OpenSCD theme "system"
+// follows the OS color scheme.
+function resolvedSolarizedTheme(): 'light' | 'dark' {
+  const theme = localStorage.getItem('theme');
+  if (theme === 'light' || theme === 'dark') return theme;
+  return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches
+    ? 'dark'
+    : 'light';
+}
 
 export class PreviewDialog extends ScopedElementsMixin(LitElement) {
   static scopedElements = {
@@ -54,7 +62,9 @@ export class PreviewDialog extends ScopedElementsMixin(LitElement) {
     }
   }
 
-  show() {
+  async show(): Promise<void> {
+    this.requestUpdate();
+    await this.updateComplete;
     this.dialog?.show();
   }
 
@@ -65,7 +75,7 @@ export class PreviewDialog extends ScopedElementsMixin(LitElement) {
         <div slot="content">
           <ace-editor
             mode="ace/mode/xml"
-            theme=${`ace/theme/${aceTheme}`}
+            theme=${`ace/theme/solarized_${resolvedSolarizedTheme()}`}
             wrap
             style="width: 80vw;"
             .value=${this.xmlContent}
